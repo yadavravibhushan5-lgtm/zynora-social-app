@@ -1,3 +1,4 @@
+
 {
   "name": "zynora-social",
   "version": "0.1.0",
@@ -9,14 +10,15 @@
     "preview": "vite preview --host 0.0.0.0",
     "android:sync": "npm run build && cap sync android"
   },
-  ""firebase": "latest",": {
+  "dependencies": {
     "@capacitor/android": "^7.4.3",
     "@capacitor/core": "^7.4.3",
     "@vitejs/plugin-react": "latest",
     "vite": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "lucide-react": "latest"
+    "lucide-react": "latest",
+    "firebase": "latest"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3"
