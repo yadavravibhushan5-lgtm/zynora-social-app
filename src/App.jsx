@@ -1,236 +1,281 @@
 
-import React, { useState, useEffect } from 'react';
-import logo from '../logo.png';
-import { auth } from './firebase';
+import React, { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 import {
+  PhoneAuthProvider,
+  signInWithCredential,
   onAuthStateChanged,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  sendPasswordResetEmail,
   signOut
-} from 'firebase/auth';
+} from "firebase/auth";
+import { auth } from "./firebase";
 
 export default function App() {
+  const [phone, setPhone] = useState("");
+  const [otp, setOtp] = useState("");
+  const [verificationId, setVerificationId] = useState("");
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [signup, setSignup] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setLoading(false);
-    });
+    const unsubscribe = onAuthStateChanged(auth, setUser);
     return unsubscribe;
   }, []);
 
-  const handleAuth = async () => {
-    if (!email.trim() || !password.trim()) {
-      alert('Please enter email and password.');
+  const sendOTP = async () => {
+    const number = phone.trim();
+
+    if (!/^\+[1-9]\d{7,14}$/.test(number)) {
+      setMessage("पूरा मोबाइल नंबर country code के साथ लिखें। जैसे +97798XXXXXXXX");
       return;
     }
 
-    if (signup && !name.trim()) {
-      alert('Please enter your name.');
+    if (!Capacitor.isNativePlatform()) {
+      setMessage("OTP Login के लिए Android APK इस्तेमाल करें।");
       return;
     }
+
+    setLoading(true);
+    setMessage("");
 
     try {
-      setBusy(true);
+      const handle = await FirebaseAuthentication.addListener(
+        "phoneCodeSent",
+        (event) => {
+          setVerificationId(event.verificationId);
+          setMessage("OTP भेज दिया गया है। अपना SMS चेक करें।");
+          setLoading(false);
+        }
+      );
 
-      if (signup) {
-        await createUserWithEmailAndPassword(
-          auth,
-          email.trim(),
-          password
-        );
-        alert('ZYNORA account created successfully!');
-      } else {
-        await signInWithEmailAndPassword(
-          auth,
-          email.trim(),
-          password
-        );
-        alert('Welcome to ZYNORA!');
-      }
+      const failedHandle = await FirebaseAuthentication.addListener(
+        "phoneVerificationFailed",
+        (event) => {
+          setMessage(event.message || "OTP भेजने में समस्या हुई।");
+          setLoading(false);
+        }
+      );
+
+      await FirebaseAuthentication.signInWithPhoneNumber({
+        phoneNumber: number,
+        timeout: 60
+      });
+
+      window.setTimeout(() => {
+        handle.remove();
+        failedHandle.remove();
+      }, 120000);
+
     } catch (error) {
-      alert(error.message);
-    } finally {
-      setBusy(false);
+      setMessage(error.message || "OTP भेजने में समस्या हुई।");
+      setLoading(false);
     }
   };
 
-  const forgotPassword = async () => {
-    if (!email.trim()) {
-      alert('Enter your email address first.');
+  const verifyOTP = async () => {
+    if (!verificationId || otp.trim().length < 6) {
+      setMessage("कृपया 6 अंकों का OTP डालें।");
       return;
     }
 
+    setLoading(true);
+    setMessage("");
+
     try {
-      await sendPasswordResetEmail(auth, email.trim());
-      alert('Password reset link sent to your email.');
+      const credential = PhoneAuthProvider.credential(
+        verificationId,
+        otp.trim()
+      );
+
+      await signInWithCredential(auth, credential);
+      setMessage("Login सफल हुआ!");
     } catch (error) {
-      alert(error.message);
+      setMessage(error.message || "OTP गलत है। दोबारा कोशिश करें।");
     }
+
+    setLoading(false);
   };
 
   const logout = async () => {
     try {
       await signOut(auth);
+      await FirebaseAuthentication.signOut();
+      setPhone("");
+      setOtp("");
+      setVerificationId("");
+      setMessage("आप Logout हो गए हैं।");
     } catch (error) {
-      alert(error.message);
+      setMessage(error.message || "Logout नहीं हुआ।");
     }
   };
 
-  if (loading) {
-    return <div style={{padding:40,textAlign:'center'}}>Loading ZYNORA...</div>;
-  }
-
   return (
-    <div style={{
-      minHeight:'100vh',
-      background:'#f0f2f5',
-      fontFamily:'Arial,sans-serif',
-      display:'flex',
-      alignItems:'center',
-      justifyContent:'center',
-      padding:20
-    }}>
-      <style>{`
-        * { box-sizing:border-box; }
-        .zynora-card {
-          background:white;
-          width:100%;
-          max-width:400px;
-          padding:25px;
-          border-radius:14px;
-          box-shadow:0 3px 18px #0002;
-          text-align:center;
-        }
-        .zynora-input {
-          width:100%;
-          padding:15px;
-          margin:8px 0;
-          border:1px solid #ddd;
-          border-radius:8px;
-          font-size:16px;
-        }
-        .zynora-button {
-          width:100%;
-          padding:14px;
-          margin-top:12px;
-          border:0;
-          border-radius:8px;
-          background:#1877f2;
-          color:white;
-          font-size:17px;
-          font-weight:bold;
-          cursor:pointer;
-        }
-        .zynora-link {
-          color:#1877f2;
-          border:0;
-          background:none;
-          padding:12px;
-          cursor:pointer;
-          font-size:14px;
-        }
-      `}</style>
-
-      <div className="zynora-card">
-        <img
-          src={logo}
-          alt="ZYNORA Logo"
-          style={{width:90,height:90,objectFit:'contain'}}
-        />
-
-        <h1 style={{color:'#1877f2',margin:'8px 0'}}>
-          ZYNORA
-        </h1>
-
-        <p style={{color:'#555'}}>
-          One World. One Network.
-        </p>
-
-        {user ? (
-          <>
-            <h2>Welcome to ZYNORA!</h2>
-            <p>You are logged in as:</p>
-            <p style={{fontWeight:'bold',overflowWrap:'anywhere'}}>
-              {user.email}
-            </p>
-            <div style={{
-              background:'#e8f1ff',
-              padding:25,
-              borderRadius:10,
-              marginTop:20
-            }}>
-              <h2>Home Feed 🌍</h2>
-              <p>Welcome to your ZYNORA community.</p>
-              <p>Your account is connected to Firebase.</p>
-            </div>
-            <button className="zynora-button" onClick={logout}>
-              Log Out
-            </button>
-          </>
-        ) : (
-          <>
-            <h2>{signup ? 'Create Account' : 'Welcome Back'}</h2>
-
-            {signup && (
-              <input
-                className="zynora-input"
-                placeholder="Full Name"
-                value={name}
-                onChange={e=>setName(e.target.value)}
-              />
-            )}
-
-            <input
-              className="zynora-input"
-              type="email"
-              placeholder="Email Address"
-              value={email}
-              onChange={e=>setEmail(e.target.value)}
-            />
-
-            <input
-              className="zynora-input"
-              type="password"
-              placeholder="Password (minimum 6 characters)"
-              value={password}
-              onChange={e=>setPassword(e.target.value)}
-            />
-
-            <button
-              className="zynora-button"
-              onClick={handleAuth}
-              disabled={busy}
-            >
-              {busy ? 'Please wait...' : signup ? 'Sign Up' : 'Log In'}
-            </button>
-
-            {!signup && (
-              <button className="zynora-link" onClick={forgotPassword}>
-                Forgot Password?
-              </button>
-            )}
-
-            <hr style={{border:'0',borderTop:'1px solid #ddd'}} />
-
-            <button
-              className="zynora-button"
-              style={{background:'#36a420'}}
-              onClick={()=>setSignup(!signup)}
-            >
-              {signup ? 'Back to Login' : 'Create New Account'}
-            </button>
-          </>
-        )}
+    <div style={styles.page}>
+      <div style={styles.header}>
+        <div style={styles.logo}>Z</div>
+        <h1>ZYNORA</h1>
+        <p>One World. One Network.</p>
       </div>
+
+      {user ? (
+        <div style={styles.card}>
+          <h2>Welcome to ZYNORA!</h2>
+          <p>आपका मोबाइल नंबर सफलतापूर्वक Login हो गया है।</p>
+          <p style={styles.number}>{user.phoneNumber}</p>
+          <button style={styles.button} onClick={logout}>
+            Logout
+          </button>
+        </div>
+      ) : (
+        <div style={styles.card}>
+          <h2>Welcome Back!</h2>
+          <p>अपने मोबाइल नंबर से Login करें</p>
+
+          <label style={styles.label}>Mobile Number</label>
+          <input
+            style={styles.input}
+            type="tel"
+            placeholder="+97798XXXXXXXX"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+
+          {!verificationId ? (
+            <button
+              style={styles.button}
+              onClick={sendOTP}
+              disabled={loading}
+            >
+              {loading ? "Sending OTP..." : "Send OTP"}
+            </button>
+          ) : (
+            <>
+              <label style={styles.label}>Enter OTP</label>
+              <input
+                style={styles.input}
+                type="number"
+                placeholder="6 Digit OTP"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value)}
+              />
+              <button
+                style={styles.button}
+                onClick={verifyOTP}
+                disabled={loading}
+              >
+                {loading ? "Verifying..." : "Verify OTP"}
+              </button>
+              <button
+                style={styles.backButton}
+                onClick={() => {
+                  setVerificationId("");
+                  setOtp("");
+                  setMessage("");
+                }}
+              >
+                Change Mobile Number
+              </button>
+            </>
+          )}
+
+          {message && <p style={styles.message}>{message}</p>}
+        </div>
+      )}
+
+      <footer style={styles.footer}>
+        © 2026 ZYNORA. All Rights Reserved.
+      </footer>
     </div>
   );
 }
+
+const styles = {
+  page: {
+    minHeight: "100vh",
+    background: "#eef3f9",
+    fontFamily: "Arial, sans-serif",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    padding: "35px 18px",
+    boxSizing: "border-box"
+  },
+  header: {
+    textAlign: "center",
+    color: "#1877f2",
+    marginBottom: "25px"
+  },
+  logo: {
+    width: "65px",
+    height: "65px",
+    borderRadius: "20px",
+    background: "#1877f2",
+    color: "white",
+    fontSize: "43px",
+    fontWeight: "bold",
+    display: "grid",
+    placeItems: "center",
+    margin: "auto"
+  },
+  card: {
+    width: "100%",
+    maxWidth: "390px",
+    background: "white",
+    padding: "25px",
+    borderRadius: "18px",
+    boxShadow: "0 5px 25px #00000012",
+    boxSizing: "border-box",
+    textAlign: "center"
+  },
+  label: {
+    display: "block",
+    textAlign: "left",
+    fontWeight: "bold",
+    marginTop: "20px",
+    marginBottom: "8px"
+  },
+  input: {
+    width: "100%",
+    padding: "14px",
+    border: "1px solid #ccd5e0",
+    borderRadius: "10px",
+    fontSize: "16px",
+    boxSizing: "border-box",
+    outlineColor: "#1877f2"
+  },
+  button: {
+    width: "100%",
+    padding: "14px",
+    marginTop: "20px",
+    background: "#1877f2",
+    color: "white",
+    border: "none",
+    borderRadius: "10px",
+    fontSize: "17px",
+    fontWeight: "bold",
+    cursor: "pointer"
+  },
+  backButton: {
+    marginTop: "15px",
+    border: "none",
+    background: "transparent",
+    color: "#1877f2",
+    fontSize: "15px"
+  },
+  message: {
+    color: "#1877f2",
+    marginTop: "18px",
+    overflowWrap: "anywhere"
+  },
+  number: {
+    color: "#1877f2",
+    fontWeight: "bold"
+  },
+  footer: {
+    marginTop: "auto",
+    paddingTop: "35px",
+    color: "#777",
+    fontSize: "12px"
+  }
+};
