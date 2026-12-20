@@ -9,7 +9,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "android:sync": "npm run build && cap sync android"
   },
-  "dependencies": {
+  ""firebase": "latest",": {
     "@capacitor/android": "^7.4.3",
     "@capacitor/core": "^7.4.3",
     "@vitejs/plugin-react": "latest",
