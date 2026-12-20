@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import logo from '../logo.png';
 import { Home, Compass, Clapperboard, MessageCircle, Bell, UserRound, Search, Plus, Heart, MessageSquare, Share2, Image, Globe2, Users, Send, Menu, X, Languages } from 'lucide-react';
 
 const initialPosts = [
@@ -25,7 +26,7 @@ export default function App() {
   const sendMessage = () => { if(message.trim()){setMessages([...messages,message.trim()]);setMessage('');} };
   return <div className="app-shell">
     <aside className={`sidebar ${menuOpen?'open':''}`}>
-      <div className="brand"><div className="brand-mark">Z</div><div><b>ZYNORA</b><small>One World. One Network.</small></div><button className="close-menu" onClick={()=>setMenuOpen(false)}><X size={18}/></button></div>
+      <div className="brand"><img src={logo} alt="ZYNORA" style={{width:40,height:40,objectFit:'contain'}} /><div><b>ZYNORA</b><small>One World. One Network.</small></div><button className="close-menu" onClick={()=>setMenuOpen(false)}><X size={18}/></button></div>
       <div className="nav-label">MENU</div>
       {nav.map(({key,icon:Icon})=><button key={key} className={`nav-item ${page===key?'active':''}`} onClick={()=>{setPage(key);setMenuOpen(false)}}><Icon size={19}/><span>{key}</span>{key==='Notifications'&&<i className="dot"/>}</button>)}
       <div className="sidebar-bottom"><div className="upgrade-card"><Globe2 size={21}/><b>Your world, connected.</b><p>Discover people and ideas everywhere.</p></div><div className="mini-profile"><div className="avatar you">Y</div><div><b>Your profile</b><small>@you</small></div><span>•••</span></div></div>
