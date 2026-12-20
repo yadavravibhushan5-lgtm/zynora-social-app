@@ -40,10 +40,15 @@ jobs:
       - name: Sync Android
         run: npx cap sync android
 
-      - name: Build APK
+      - name: Get SHA fingerprints
         run: |
           cd android
           chmod +x gradlew
+          ./gradlew signingReport
+
+      - name: Build APK
+        run: |
+          cd android
           ./gradlew assembleDebug
 
       - name: Upload APK
