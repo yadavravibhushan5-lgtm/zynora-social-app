@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "309553604299",
+    "project_id": "zynora-93e5f",
+    "storage_bucket": "zynora-93e5f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:309553604299:android:4656a4cfb1a9fbdde0dd4e",
+        "android_client_info": {
+          "package_name": "com.zynora.social"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDGFWRIQJjVazjGQWqocFrhybt3SiogY4w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
